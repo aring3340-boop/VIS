@@ -249,7 +249,7 @@ async function saveAssignment(){
   const assignment=assignmentEditId?Store.data.assignments.find(x=>x.id===assignmentEditId):null;
   const title=val('as-title'),course=val('as-course'),dueDate=val('as-due');
   if(!title||!course||!dueDate){toast(t('err_fill'),false);return;}
-  const fields={title,course,dueDate,dueAt:null,
+  const fields={title,course,dueDate,
     dept:val('as-dept'),stage:Number(val('as-stage')),instructions:document.getElementById('as-instructions').value.trim()};
   if(assignment){Object.assign(assignment,fields);await Store.setDoc('assignments',assignment);}
   else await Store.setDoc('assignments',{id:uid('as'),teacherId:sess.id,createdAt:new Date().toISOString(),...fields});
@@ -435,17 +435,23 @@ async function saveStudent(){
     emailOptIn:document.getElementById('f-email-opt-in')?.checked===true,
     ...(sess.role==='teacher'?{}:{teacherId:teacherIds[0],teacherIds})};
   if(stu){
-    delete stu.smsOptIn;
-    delete stu.whatsappOptIn;
-    delete stu.messagingConsentAt;
-    Object.assign(stu,data);
+    const updatedStudent={...stu,...data};
+    delete updatedStudent.smsOptIn;
+    delete updatedStudent.whatsappOptIn;
+    delete updatedStudent.messagingConsentAt;
+    await Store.setDoc('students',updatedStudent);
     if(pass){
-      await Store.supabase.functions.invoke('send-student-password-reset',{body:{
-        studentId:stu.id,
-        redirectTo:`${location.origin}${location.pathname.replace(/[^/]*$/, '')}login.html?reset=1`
-      }});
+      try{
+        const {error}=await Store.supabase.functions.invoke('send-student-password-reset',{body:{
+          studentId:stu.id,
+          redirectTo:`${location.origin}${location.pathname.replace(/[^/]*$/, '')}login.html?reset=1`
+        }});
+        if(error)throw error;
+      }catch(error){
+        console.error('Student details were saved, but the password-reset email could not be sent:',error);
+        showStuForm=false;stuEditId=null;toast(t('reset_email_error'),false);render();return;
+      }
     }
-    await Store.setDoc('students',stu);
   }else{
     const account=await Auth.createAuthAccount(synEmail(user),pass,'student');
     if(!account.ok){toast(account.error||t('username_taken'),false);return;}
@@ -1057,7 +1063,7 @@ document.getElementById('tab-content').addEventListener('click',async e=>{
   if(b=q('#add-grade')){document.getElementById('grade-rows').insertAdjacentHTML('beforeend',gradeRowsHtml([{subject:'',score:''}]));return;}
   if(b=q('#stu-cancel')){showStuForm=false;stuEditId=null;render();return;}
   if(b=q('#stu-add')){showStuForm=true;stuEditId=null;render();return;}
-  if(b=q('#stu-save')){await saveStudent();return;}
+  if(b=q('#stu-save')){await runManagerSave(saveStudent,b);return;}
   if(b=q('#post-cancel')){showPostForm=false;postEditId=null;render();return;}
   if(b=q('#post-add')){showPostForm=true;postEditId=null;render();return;}
   if(b=q('#post-save')){await runManagerSave(savePost,b);return;}
