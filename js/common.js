@@ -185,7 +185,7 @@ en:{
  add_staff:'Add staff account',content_editor_role:'Website editor',
  reset_hint:'Set a real email on the student profile and use "Reset PW" to send a password-reset link.',
  pdf_fail:'PDF library not loaded — check your internet connection.',
- theme:'Toggle dark mode'
+ theme:'Toggle dark mode',color_theme:'Choose your theme color'
 },
 ku:{
  home:'سەرەکی',about:'دەربارەی ئێمە',programs:'بەرنامەکان',news:'هەواڵ و ڕاگەیاندنەکان',contact:'پەیوەندی',login:'چوونەژوورەوە',logout:'دەرچوون',
@@ -367,7 +367,7 @@ ku:{
  add_staff:'زیادکردنی هەژماری ستاف',content_editor_role:'دەستکاریکەری ماڵپەڕ',
  reset_hint:'ئیمەیڵێکی ڕاستی بۆ پرۆفایلی قوتابیەکە دابنێ و دوگمەی "Reset PW" بەکاربهێنە بۆ ناردنی لینکی گۆڕینی وشەی نهێنی.',
  pdf_fail:'کتێبخانەی PDF بار نەبووە — ئینتەرنێت بپشکنە.',
- theme:'گۆڕینی ڕووکار بۆ تاریک'
+ theme:'گۆڕینی ڕووکار بۆ تاریک',color_theme:'هەڵبژاردنی ڕەنگی ڕووکار'
 }};
 
 /* ===== shared helpers ===== */
@@ -418,6 +418,39 @@ async function boot(render){
 
 /* ===== dark mode ===== */
 function applyTheme(){document.documentElement.dataset.theme=localStorage.getItem('vis_theme')||'light';}
+function isValidThemeColor(color){return /^#[0-9a-f]{6}$/i.test(color||'');}
+function blendThemeColor(color,amount){
+  const rgb=color.slice(1).match(/.{2}/g).map(value=>parseInt(value,16));
+  return '#'+rgb.map(value=>Math.round(value+(255-value)*amount).toString(16).padStart(2,'0')).join('');
+}
+function applyThemeColor(color=localStorage.getItem('vis_color')){
+  const properties=['--navy','--navy2','--navy3','--gold','--gold2'];
+  if(!isValidThemeColor(color)){
+    properties.forEach(property=>document.body.style.removeProperty(property));
+    return;
+  }
+  document.body.style.setProperty('--navy',color);
+  document.body.style.setProperty('--navy2',blendThemeColor(color,.12));
+  document.body.style.setProperty('--navy3',blendThemeColor(color,.24));
+  document.body.style.setProperty('--gold',color);
+  document.body.style.setProperty('--gold2',blendThemeColor(color,.28));
+}
+function mountThemeColorPicker(button){
+  if(button.nextElementSibling?.classList.contains('theme-color-control'))return;
+  const label=document.createElement('label');
+  label.className='theme-color-control';
+  label.title=t('color_theme');
+  const input=document.createElement('input');
+  input.type='color';
+  input.value=isValidThemeColor(localStorage.getItem('vis_color'))?localStorage.getItem('vis_color'):'#9b672f';
+  input.setAttribute('aria-label',t('color_theme'));
+  input.addEventListener('input',()=>{
+    localStorage.setItem('vis_color',input.value);
+    applyThemeColor(input.value);
+  });
+  label.appendChild(input);
+  button.insertAdjacentElement('afterend',label);
+}
 function toggleTheme(){
   const cur=localStorage.getItem('vis_theme')||'light';
   localStorage.setItem('vis_theme',cur==='dark'?'light':'dark');
@@ -432,7 +465,9 @@ function mountThemeToggle(cls){
     const dark=(localStorage.getItem('vis_theme')||'light')==='dark';
     b.textContent=dark?'☀️':'🌙';b.setAttribute('aria-pressed',String(dark));
     b.title=t('theme');b.onclick=toggleTheme;
+    mountThemeColorPicker(b);
   });
+  applyThemeColor();
 }
 
 document.addEventListener('click',event=>{
