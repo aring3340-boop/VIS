@@ -38,21 +38,45 @@ body::before{
     radial-gradient(ellipse at 53% 52%,color-mix(in srgb,var(--aurora-color) 35%,transparent),transparent 62%);
   filter:blur(40px);
   transform:translate3d(-2%,0,0) rotate(-4deg);
-  animation:vis-aurora-drift 26s ease-in-out infinite alternate;
+  animation:vis-aurora-drift 18s ease-in-out infinite alternate;
+  will-change:transform;
+}
+body::after{
+  content:"";
+  position:fixed;
+  z-index:-1;
+  inset:-34%;
+  pointer-events:none;
+  opacity:.24;
+  background:
+    radial-gradient(ellipse 44% 24% at 72% 38%,transparent 32%,color-mix(in srgb,var(--aurora-color) 72%,white) 47%,color-mix(in srgb,var(--aurora-color) 42%,transparent) 56%,transparent 74%),
+    conic-gradient(from 210deg at 50% 50%,transparent 0deg 72deg,color-mix(in srgb,var(--aurora-color) 52%,transparent) 118deg 152deg,transparent 195deg 268deg,color-mix(in srgb,var(--aurora-color) 42%,transparent) 310deg 336deg,transparent 360deg);
+  filter:blur(66px);
+  transform:translate3d(-6%,2%,0) rotate(0deg) scale(1);
+  animation:vis-aurora-orbit 22s linear infinite;
   will-change:transform;
 }
 html[data-theme="dark"] body::before{opacity:.9;filter:blur(48px)}
+html[data-theme="dark"] body::after{opacity:.38;filter:blur(72px)}
 @keyframes vis-aurora-drift{
-  0%{transform:translate3d(-3%,-2%,0) rotate(-5deg) scale(1)}
-  50%{transform:translate3d(2%,2%,0) rotate(3deg) scale(1.04)}
-  100%{transform:translate3d(3%,-1%,0) rotate(-2deg) scale(.98)}
+  0%{transform:translate3d(-12%,-8%,0) rotate(-10deg) scale(.98)}
+  33%{transform:translate3d(4%,-10%,0) rotate(5deg) scale(1.06)}
+  66%{transform:translate3d(12%,8%,0) rotate(12deg) scale(1.1)}
+  100%{transform:translate3d(-6%,12%,0) rotate(-3deg) scale(1.02)}
+}
+@keyframes vis-aurora-orbit{
+  0%{transform:translate3d(-6%,2%,0) rotate(0deg) scale(1)}
+  50%{transform:translate3d(6%,-4%,0) rotate(180deg) scale(1.06)}
+  100%{transform:translate3d(-6%,2%,0) rotate(360deg) scale(1)}
 }
 @media(prefers-reduced-motion:reduce){
-  body::before{animation:none}
+  body::before,body::after{animation:none}
 }
 @media(max-width:640px){
   body::before{inset:-18%;filter:blur(32px);opacity:.56}
   html[data-theme="dark"] body::before{filter:blur(38px)}
+  body::after{inset:-22%;filter:blur(38px);opacity:.3}
+  html[data-theme="dark"] body::after{filter:blur(44px);opacity:.42}
 }
 html[dir="rtl"] body{font-family:"Noto Sans Arabic","Manrope",system-ui,sans-serif}
 a{color:inherit;text-decoration:none}
@@ -1193,7 +1217,7 @@ html[data-theme="light"] .public-site .hero::before{
   filter:blur(32px);
   opacity:.58;
   pointer-events:none;
-  animation:vis-aurora-drift 26s ease-in-out infinite alternate;
+  animation:vis-aurora-drift 18s ease-in-out infinite alternate;
 }
 html[data-theme="light"] .public-site .section.alt{
   background:rgba(255,255,255,.38);
@@ -1214,7 +1238,7 @@ html[data-theme="light"] body:not(.public-site) .auth-wrap::before{
   filter:blur(30px);
   opacity:.88;
   pointer-events:none;
-  animation:vis-aurora-drift 24s ease-in-out infinite alternate;
+  animation:vis-aurora-drift 18s ease-in-out infinite alternate;
 }
 @media(prefers-reduced-motion:reduce){
   html[data-theme="light"] .public-site .hero::before,
