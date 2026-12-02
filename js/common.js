@@ -423,17 +423,27 @@ function blendThemeColor(color,amount){
   const rgb=color.slice(1).match(/.{2}/g).map(value=>parseInt(value,16));
   return '#'+rgb.map(value=>Math.round(value+(255-value)*amount).toString(16).padStart(2,'0')).join('');
 }
+function shadeThemeColor(color,amount){
+  const rgb=color.slice(1).match(/.{2}/g).map(value=>parseInt(value,16));
+  return '#'+rgb.map(value=>Math.round(value*(1-amount)).toString(16).padStart(2,'0')).join('');
+}
 function applyThemeColor(color=localStorage.getItem('vis_color')){
-  const properties=['--navy','--navy2','--navy3','--gold','--gold2'];
+  const properties=['--navy','--navy2','--navy3','--navy-alt','--gold','--gold2','--gold-dark','--accent-rgb'];
   if(!isValidThemeColor(color)){
     properties.forEach(property=>document.body.style.removeProperty(property));
     return;
   }
+  const rgb=color.slice(1).match(/.{2}/g).map(value=>parseInt(value,16)).join(', ');
   document.body.style.setProperty('--navy',color);
   document.body.style.setProperty('--navy2',blendThemeColor(color,.12));
   document.body.style.setProperty('--navy3',blendThemeColor(color,.24));
+  document.body.style.setProperty('--navy-alt',color);
   document.body.style.setProperty('--gold',color);
   document.body.style.setProperty('--gold2',blendThemeColor(color,.28));
+  document.body.style.setProperty('--gold-dark',shadeThemeColor(color,.25));
+  document.body.style.setProperty('--accent-rgb',rgb);
+  const themeColorMeta=document.querySelector('meta[name="theme-color"]');
+  if(themeColorMeta)themeColorMeta.content=color;
 }
 function mountThemeColorPicker(button){
   if(button.nextElementSibling?.classList.contains('theme-color-control'))return;
