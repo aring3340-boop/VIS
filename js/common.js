@@ -436,7 +436,7 @@ function applyThemeColor(color=localStorage.getItem('vis_color')){
   if(!isValidThemeColor(color)){
     properties.forEach(property=>document.body.style.removeProperty(property));
     const themeColorMeta=document.querySelector('meta[name="theme-color"]');
-    if(themeColorMeta)themeColorMeta.content='#080b18';
+    if(themeColorMeta)themeColorMeta.content='#070808';
     return;
   }
   const rgb=color.slice(1).match(/.{2}/g).map(value=>parseInt(value,16)).join(', ');

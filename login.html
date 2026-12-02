@@ -25,15 +25,13 @@
   <p class="welcome-splash__footer" aria-hidden="true">SULAYMANIYAH · KURDISTAN REGION</p>
 </div>
 
-<div class="auth-wrap">
-  <div class="auth-brand">
-    <a class="brand" href="index.html"><img class="logo" src="assets/institute-logo.jpg" alt="Vocational Institute of Sulaimanyah seal"><span>Vocational Institute of Sulaimanyah</span></a>
-    <h1 data-i18n="login_title"></h1>
-    <p data-i18n="login_sub"></p>
-    <p style="margin-top:26px"><a href="index.html" class="btn btn-outline btn-sm" data-i18n="back_home"></a></p>
-  </div>
-  <div class="auth-side">
-    <div class="auth-card">
+<main class="auth-wrap">
+  <div class="auth-card auth-card--login">
+    <div class="auth-brand auth-brand--login">
+      <a class="brand" href="index.html"><img class="logo" src="assets/institute-logo.jpg" alt="Vocational Institute of Sulaimanyah seal"><span>Vocational Institute of Sulaimanyah</span></a>
+      <h1 data-i18n="login_title"></h1>
+      <p data-i18n="login_sub"></p>
+    </div>
       <div class="auth-theme-controls">
         <button type="button" class="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
       </div>
@@ -72,9 +70,9 @@
         <div class="field"><label data-i18n="password"></label><div class="password-input-wrap"><input id="staff-pass" type="password" class="input" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-target="staff-pass" data-i18n="show_password" aria-label="Show password"></button></div></div>
         <button class="btn btn-gold btn-block" data-i18n="sign_in"></button>
       </form>
-    </div>
+    <a href="index.html" class="auth-back-link" data-i18n="back_home"></a>
   </div>
-</div>
+</main>
 <div id="toast"></div>
 <script src="js/supabase-config.js"></script>
 <script src="js/db.js"></script>
