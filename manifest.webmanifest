@@ -5,8 +5,8 @@
   "start_url": "./login.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#49494b",
-  "theme_color": "#49494b",
+  "background_color": "#080b18",
+  "theme_color": "#080b18",
   "icons": [
     {
       "src": "./assets/institute-logo.jpg",
