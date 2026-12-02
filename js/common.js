@@ -185,7 +185,9 @@ en:{
  add_staff:'Add staff account',content_editor_role:'Website editor',
  reset_hint:'Set a real email on the student profile and use "Reset PW" to send a password-reset link.',
  pdf_fail:'PDF library not loaded — check your internet connection.',
- theme:'Toggle dark mode',color_theme:'Choose your theme color'
+ theme:'Toggle dark mode',color_theme:'Choose your theme color',
+ color_original:'Original colors',color_ocean:'Ocean blue',color_forest:'Forest green',
+ color_plum:'Plum',color_rose:'Rose',color_custom:'Custom color'
 },
 ku:{
  home:'سەرەکی',about:'دەربارەی ئێمە',programs:'بەرنامەکان',news:'هەواڵ و ڕاگەیاندنەکان',contact:'پەیوەندی',login:'چوونەژوورەوە',logout:'دەرچوون',
@@ -367,7 +369,9 @@ ku:{
  add_staff:'زیادکردنی هەژماری ستاف',content_editor_role:'دەستکاریکەری ماڵپەڕ',
  reset_hint:'ئیمەیڵێکی ڕاستی بۆ پرۆفایلی قوتابیەکە دابنێ و دوگمەی "Reset PW" بەکاربهێنە بۆ ناردنی لینکی گۆڕینی وشەی نهێنی.',
  pdf_fail:'کتێبخانەی PDF بار نەبووە — ئینتەرنێت بپشکنە.',
- theme:'گۆڕینی ڕووکار بۆ تاریک',color_theme:'هەڵبژاردنی ڕەنگی ڕووکار'
+ theme:'گۆڕینی ڕووکار بۆ تاریک',color_theme:'هەڵبژاردنی ڕەنگی ڕووکار',
+ color_original:'ڕەنگە بنەڕەتییەکان',color_ocean:'شینی دەریایی',color_forest:'سەوزی دارستان',
+ color_plum:'مۆر',color_rose:'پەمەیی',color_custom:'ڕەنگی تایبەت'
 }};
 
 /* ===== shared helpers ===== */
@@ -431,6 +435,8 @@ function applyThemeColor(color=localStorage.getItem('vis_color')){
   const properties=['--navy','--navy2','--navy3','--navy-alt','--gold','--gold2','--gold-dark','--accent-rgb'];
   if(!isValidThemeColor(color)){
     properties.forEach(property=>document.body.style.removeProperty(property));
+    const themeColorMeta=document.querySelector('meta[name="theme-color"]');
+    if(themeColorMeta)themeColorMeta.content='#49494b';
     return;
   }
   const rgb=color.slice(1).match(/.{2}/g).map(value=>parseInt(value,16)).join(', ');
@@ -447,19 +453,71 @@ function applyThemeColor(color=localStorage.getItem('vis_color')){
 }
 function mountThemeColorPicker(button){
   if(button.nextElementSibling?.classList.contains('theme-color-control'))return;
-  const label=document.createElement('label');
-  label.className='theme-color-control';
-  label.title=t('color_theme');
+  const control=document.createElement('details');
+  control.className='theme-color-control';
+  const summary=document.createElement('summary');
+  summary.title=t('color_theme');
+  summary.setAttribute('aria-label',t('color_theme'));
+  summary.innerHTML='<span aria-hidden="true">🎨</span><span class="theme-color-swatch" aria-hidden="true"></span>';
+  const menu=document.createElement('div');
+  menu.className='theme-color-menu';
+  menu.setAttribute('role','group');
+  menu.setAttribute('aria-label',t('color_theme'));
+  const currentColor=localStorage.getItem('vis_color');
+  const palettes=[
+    {color:null,label:'color_original'},
+    {color:'#2563eb',label:'color_ocean'},
+    {color:'#16805c',label:'color_forest'},
+    {color:'#7c3aed',label:'color_plum'},
+    {color:'#d23f6b',label:'color_rose'}
+  ];
+  palettes.forEach(palette=>{
+    const preset=document.createElement('button');
+    preset.type='button';
+    preset.className='theme-color-preset';
+    preset.setAttribute('aria-pressed',String(palette.color===currentColor||!palette.color&&!isValidThemeColor(currentColor)));
+    preset.dataset.themeColor=palette.color||'original';
+    const swatch=document.createElement('span');
+    swatch.className='theme-preset-swatch';
+    swatch.style.background=palette.color||'linear-gradient(135deg,#5b5b5d 50%,#9b672f 50%)';
+    preset.append(swatch,document.createTextNode(t(palette.label)));
+    preset.addEventListener('click',()=>{
+      if(palette.color)localStorage.setItem('vis_color',palette.color);
+      else localStorage.removeItem('vis_color');
+      applyThemeColor();
+      updateColorPickerPreview(control,palette.color);
+      control.querySelectorAll('.theme-color-preset').forEach(item=>{
+        item.setAttribute('aria-pressed',String(item===preset));
+      });
+      control.open=false;
+    });
+    menu.appendChild(preset);
+  });
+  const customLabel=document.createElement('label');
+  customLabel.className='theme-custom-option';
+  customLabel.appendChild(document.createTextNode(t('color_custom')));
   const input=document.createElement('input');
   input.type='color';
-  input.value=isValidThemeColor(localStorage.getItem('vis_color'))?localStorage.getItem('vis_color'):'#9b672f';
-  input.setAttribute('aria-label',t('color_theme'));
+  input.value=isValidThemeColor(currentColor)?currentColor:'#9b672f';
+  input.setAttribute('aria-label',t('color_custom'));
   input.addEventListener('input',()=>{
     localStorage.setItem('vis_color',input.value);
     applyThemeColor(input.value);
+    updateColorPickerPreview(control,input.value);
+    control.querySelectorAll('.theme-color-preset').forEach(item=>{
+      item.setAttribute('aria-pressed','false');
+    });
   });
-  label.appendChild(input);
-  button.insertAdjacentElement('afterend',label);
+  input.addEventListener('change',()=>{control.open=false;});
+  customLabel.appendChild(input);
+  menu.appendChild(customLabel);
+  control.append(summary,menu);
+  updateColorPickerPreview(control,isValidThemeColor(currentColor)?currentColor:null);
+  button.insertAdjacentElement('afterend',control);
+}
+function updateColorPickerPreview(control,color){
+  const swatch=control.querySelector('.theme-color-swatch');
+  swatch.style.background=color||'linear-gradient(135deg,#5b5b5d 50%,#9b672f 50%)';
 }
 function toggleTheme(){
   const cur=localStorage.getItem('vis_theme')||'light';
@@ -481,6 +539,9 @@ function mountThemeToggle(cls){
 }
 
 document.addEventListener('click',event=>{
+  document.querySelectorAll('.theme-color-control[open]').forEach(control=>{
+    if(!control.contains(event.target))control.open=false;
+  });
   const button=event.target.closest('[data-password-target]');
   if(!button)return;
   const input=document.getElementById(button.dataset.passwordTarget);
