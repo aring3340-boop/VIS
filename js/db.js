@@ -163,7 +163,7 @@ async function defaultData(){
     ],
     gallery:[],
     instructors:[],resources:[],
-    students:[],
+    students:[],subjects:[],
     messages:[],certificates:[],notifications:[],accessRequests:[],schedule:[],assignments:[],materials:[],submissions:[],
     examResults:[],publicTimetable:[],
     admins:[]
@@ -206,7 +206,7 @@ const Store={
   },
   async cloudLoad(){
     const def=await defaultData();
-    this.data={...def,students:[],messages:[],admins:[],accessRequests:[],certificates:[],notifications:[],schedule:[],assignments:[],materials:[],submissions:[],instructors:[],resources:[],examResults:[],publicTimetable:[]};
+    this.data={...def,students:[],subjects:[],messages:[],admins:[],accessRequests:[],certificates:[],notifications:[],schedule:[],assignments:[],materials:[],submissions:[],instructors:[],resources:[],examResults:[],publicTimetable:[]};
     for(const c of ['programs','posts','events','gallery','certificates','notifications','instructors','publicTimetable']){
       const snap=await this.db.collection(c).get();
       const records=snap.docs.map(d=>({id:d.id,...d.data()}));
@@ -275,12 +275,12 @@ const Store={
     }
     if(admin.role==='owner'||admin.role==='admin'){
       await this.removeLegacyPublicResources();
-      const [students,admins,messages,requests,assignments,submissions,materials,schedule,resources,examResults]=await Promise.all([
+      const [students,admins,messages,requests,assignments,submissions,materials,schedule,resources,examResults,subjects]=await Promise.all([
         this.db.collection('students').get(),this.db.collection('admins').get(),
         this.db.collection('messages').get(),this.db.collection('accessRequests').get(),
         this.db.collection('assignments').get(),this.db.collection('submissions').get(),
         this.db.collection('materials').get(),this.db.collection('schedule').get(),this.db.collection('resources').get(),
-        this.db.collection('examResults').get()
+        this.db.collection('examResults').get(),this.db.collection('subjects').get()
       ]);
       this.data.students=students.docs.map(d=>{const {feeTotal,branchId,...student}=d.data();return {id:d.id,...student};});
       this.data.admins=admins.docs.map(d=>({id:d.id,...d.data()}));
@@ -293,6 +293,7 @@ const Store={
       await Promise.all(this.data.schedule.filter(entry=>entry.weekly).map(entry=>this.publishSchedule(entry)));
       this.data.resources=resources.docs.map(d=>({id:d.id,...d.data()}));
       this.data.examResults=examResults.docs.map(d=>({id:d.id,...d.data()})).filter(result=>result.filePath||result.fileData);
+      this.data.subjects=subjects.docs.map(d=>({id:d.id,...d.data()}));
       return;
     }
     const [owned,assigned,shared,incoming,outgoing,assignments,submissions,materials,schedule,resources]=await Promise.all([

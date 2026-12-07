@@ -13,13 +13,14 @@ let showProgForm=false,progEditId=null;
 let showGalForm=false,galEditId=null;
 let showNotifForm=false;
 let showScheduleForm=false,scheduleEditId=null;
+let showSubjectForm=false,subjectEditId=null,subjectDraft=null;
 let learningMode='assignments',showAssignmentForm=false,assignmentEditId=null,showMaterialForm=false,materialEditId=null;
 let instructorEditId=null,resourceEditId=null,staffEditId=null;
 const promotionSelections=new Set();
 let promotionSelectionYear=null;
 
 const tabTitle={dash:'dash',students:'students',attendance:'attendance_admin',schedule:'schedule','exam-results':'exam_results',backup:'backup_restore',learning:'learning',
-  resources:'resources_admin',msgs:'msgs',certs:'certs',website:'website_editor',staff:'staff_accounts',account:'account'};
+  subjects:'subjects',resources:'resources_admin',msgs:'msgs',certs:'certs',website:'website_editor',staff:'staff_accounts',account:'account'};
 const requestedTab=new URLSearchParams(location.search).get('tab');
 if(Object.prototype.hasOwnProperty.call(tabTitle,requestedTab)
   &&(sess.role!=='teacher'||['students','attendance','schedule','learning','resources'].includes(requestedTab))
@@ -56,6 +57,7 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape')setSidebarOp
 document.querySelectorAll('.side-link[data-tab]').forEach(b=>{
   b.addEventListener('click',()=>{setSidebarOpen(false);tab=b.dataset.tab;showStuForm=showPostForm=showEvForm=showProgForm=showGalForm=showNotifForm=false;
     showScheduleForm=showAssignmentForm=showMaterialForm=false;
+    showSubjectForm=false;subjectEditId=null;subjectDraft=null;
     stuEditId=postEditId=evEditId=progEditId=stuAttId=scheduleEditId=assignmentEditId=materialEditId=resourceEditId=staffEditId=null;render();});
 });
 document.getElementById('btn-logout').onclick=async()=>{await Auth.logout();location.replace('login.html');};
@@ -74,12 +76,14 @@ mountThemeToggle('.theme-toggle');
 
 function render(){
   if(tab==='resources'&&!canManageResources()||tab==='staff'&&!isOwner(sess)||tab==='backup'&&!isOwner(sess)
+    ||tab==='subjects'&&!['owner','admin'].includes(sess.role)
     ||sess.role==='content_editor'&&!['website','account'].includes(tab))tab=sess.role==='content_editor'?'website':'dash';
   document.querySelectorAll('.side-link[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   document.getElementById('page-title').textContent=t(tabTitle[tab]);
   const c=document.getElementById('tab-content');
   if(tab==='dash'){c.innerHTML=vDash();wireDash();}
   else if(tab==='students'){c.innerHTML=vStudents();wireStudents();}
+  else if(tab==='subjects'){c.innerHTML=vSubjects();}
   else if(tab==='attendance'){c.innerHTML=vAttendance();}
   else if(tab==='schedule'){c.innerHTML=vSchedule();}
   else if(['exam-results','backup'].includes(tab)){c.innerHTML=VisExtended.renderAdmin(tab);}
@@ -891,6 +895,93 @@ function vContent(){
   <button class="btn btn-gold" id="c-save">${t('save')}</button></div>`;
 }
 
+/* ---------- subjects ---------- */
+function subjectStudents(dept,stage){
+  const program=Store.data.programs.find(item=>String(item.id)===String(dept));
+  if(!program)return [];
+  return Store.data.students.filter(student=>
+    Number(student.stage)===Number(stage)&&studentMatchesProgram(student.dept,program))
+    .sort((a,b)=>String(a.name_en||a.name_ku||a.username||'').localeCompare(String(b.name_en||b.name_ku||b.username||'')));
+}
+function captureSubjectDraft(){
+  subjectDraft={
+    name_en:document.getElementById('subject-name-en').value.trim(),
+    name_ku:document.getElementById('subject-name-ku').value.trim(),
+    dept:document.getElementById('subject-dept').value,
+    stage:Number(document.getElementById('subject-stage').value),
+    teacherIds:[...document.querySelectorAll('input[name="subject-teachers"]:checked')].map(input=>input.value),
+    studentIds:[...document.querySelectorAll('input[name="subject-students"]:checked')].map(input=>input.value)
+  };
+  const eligibleStudents=new Set(subjectStudents(subjectDraft.dept,subjectDraft.stage).map(student=>student.id));
+  subjectDraft.studentIds=subjectDraft.studentIds.filter(id=>eligibleStudents.has(id));
+}
+function vSubjects(){
+  const subjects=[...Store.data.subjects].sort((a,b)=>String(a.name_en||a.name_ku||'').localeCompare(String(b.name_en||b.name_ku||'')));
+  const teachers=Store.data.admins.filter(account=>account.role==='teacher');
+  const departments=Store.data.programs.filter(program=>program.id&&(program.title_en||program.title_ku));
+  const stages=[...new Set([...Array.from({length:5},(_,index)=>index+1),
+    ...Store.data.students.map(student=>Number(student.stage)).filter(stage=>Number.isInteger(stage)&&stage>5)])].sort((a,b)=>a-b);
+  const editing=subjectEditId?subjects.find(subject=>subject.id===subjectEditId):null;
+  const draft=subjectDraft||editing||{name_en:'',name_ku:'',dept:String(departments[0]?.id||''),stage:1,teacherIds:[],studentIds:[]};
+  const selectedTeachers=Array.isArray(draft.teacherIds)?draft.teacherIds:[];
+  const selectedStudents=Array.isArray(draft.studentIds)?draft.studentIds:[];
+  const eligibleStudents=subjectStudents(draft.dept,draft.stage);
+  let form='';
+  if(showSubjectForm){
+    const departmentOptions=departments.map(program=>`<option value="${esc(String(program.id))}" ${String(draft.dept)===String(program.id)?'selected':''}>${esc(pick({en:program.title_en,ku:program.title_ku})||program.title_en||program.title_ku)}</option>`).join('');
+    form=`<div class="panel"><h3>${editing?t('edit'):t('add_subject')}</h3>
+      <div class="form-grid">
+        <div class="field"><label for="subject-name-en">${t('subject_name_en')}</label><input id="subject-name-en" class="input" maxlength="120" value="${esc(draft.name_en||'')}"></div>
+        <div class="field"><label for="subject-name-ku">${t('subject_name_ku')}</label><input id="subject-name-ku" class="input" maxlength="120" dir="rtl" value="${esc(draft.name_ku||'')}"></div>
+        <div class="field"><label for="subject-dept">${t('dept')}</label><select id="subject-dept" class="input" required>${departmentOptions||`<option value="">${t('empty')}</option>`}</select></div>
+        <div class="field"><label for="subject-stage">${t('stage')}</label><select id="subject-stage" class="input" required>
+          ${stages.map(stage=>`<option value="${stage}" ${Number(draft.stage)===stage?'selected':''}>${t('stage')} ${stage}</option>`).join('')}
+        </select></div>
+      </div>
+      <div class="field"><label>${t('assign_teachers')}</label>
+        <div class="form-grid" style="max-height:220px;overflow:auto;padding:8px">
+          ${teachers.map(teacher=>`<label class="check"><input type="checkbox" name="subject-teachers" value="${esc(teacher.id)}" ${selectedTeachers.includes(teacher.id)?'checked':''}> <span>${esc(teacher.name||teacher.username||teacher.email||'')}</span></label>`).join('')||`<span class="muted">${t('teacher_accounts_empty')}</span>`}
+        </div>
+      </div>
+      <div class="field"><label>${t('assign_students')}</label>
+        <div class="form-grid" style="max-height:300px;overflow:auto;padding:8px">
+          ${eligibleStudents.map(student=>`<label class="check"><input type="checkbox" name="subject-students" value="${esc(student.id)}" ${selectedStudents.includes(student.id)?'checked':''}> <span>${esc(student.name_en||student.name_ku||student.username||'')} <small class="muted">${esc(student.username||'')}</small></span></label>`).join('')||`<span class="muted">${t('subject_students_empty')}</span>`}
+        </div>
+      </div>
+      <div class="row-actions"><button class="btn btn-gold" id="subject-save">${t('save')}</button><button class="btn btn-ghost" id="subject-cancel">${t('cancel')}</button></div>
+    </div>`;
+  }
+  const tableRows=subjects.map(subject=>{
+    const department=departments.find(program=>String(program.id)===String(subject.dept));
+    const teacherNames=(Array.isArray(subject.teacherIds)?subject.teacherIds:[])
+      .map(id=>teachers.find(teacher=>teacher.id===id)).filter(Boolean)
+      .map(teacher=>teacher.name||teacher.username||teacher.email);
+    const studentCount=Array.isArray(subject.studentIds)?subject.studentIds.length:0;
+    return `<tr><td>${esc(pick({en:subject.name_en,ku:subject.name_ku})||subject.name_en||subject.name_ku||'')}</td>
+      <td>${esc(department?(pick({en:department.title_en,ku:department.title_ku})||department.title_en||department.title_ku):subject.dept||'')}</td>
+      <td>${t('stage')} ${esc(String(subject.stage||''))}</td><td>${teacherNames.map(esc).join(', ')||'—'}</td><td>${studentCount}</td>
+      <td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-subject-edit="${esc(subject.id)}">${t('edit')}</button>
+      <button class="btn btn-danger btn-sm" data-subject-delete="${esc(subject.id)}">${t('del')}</button></div></td></tr>`;
+  }).join('');
+  return form+`<div class="panel"><div class="search-row"><h3 style="margin:0">${t('subjects')}</h3><span style="flex:1"></span><button class="btn btn-gold" id="subject-add">＋ ${t('add_subject')}</button></div>
+    <div class="table-wrap"><table><thead><tr><th>${t('subject')}</th><th>${t('dept')}</th><th>${t('stage')}</th><th>${t('assigned_teachers')}</th><th>${t('students')}</th><th>${t('actions')}</th></tr></thead>
+    <tbody>${tableRows||`<tr><td colspan="6" class="muted">${t('no_subjects')}</td></tr>`}</tbody></table></div></div>`;
+}
+async function saveSubject(){
+  const existing=subjectEditId?Store.data.subjects.find(subject=>subject.id===subjectEditId):null;
+  const name_en=val('subject-name-en'),name_ku=val('subject-name-ku');
+  const dept=val('subject-dept'),stage=Number(val('subject-stage'));
+  if((!name_en&&!name_ku)||!Store.data.programs.some(program=>String(program.id)===dept)||!Number.isInteger(stage)||stage<1){
+    toast(t('err_fill'),false);return;
+  }
+  const teacherIds=[...document.querySelectorAll('input[name="subject-teachers"]:checked')].map(input=>input.value);
+  const studentIds=[...document.querySelectorAll('input[name="subject-students"]:checked')].map(input=>input.value);
+  const now=new Date().toISOString();
+  await Store.setDoc('subjects',{...(existing||{}),id:existing?.id||uid('subject'),name_en,name_ku,dept,stage,teacherIds,studentIds,
+    createdAt:existing?.createdAt||now,updatedAt:now});
+  showSubjectForm=false;subjectEditId=null;subjectDraft=null;toast(t('subject_saved'));render();
+}
+
 /* ---------- staff accounts (owner only) ---------- */
 function vStaff(){
   const accounts=Store.data.admins.filter(account=>account.role!=='owner');
@@ -983,6 +1074,19 @@ document.getElementById('tab-content').addEventListener('click',async e=>{
   if(await VisExtended.handleAdminClick(e,render))return;
   const q=s=>e.target.closest(s);let b;
   if(b=q('#approve-stage-promotions')){await approveStagePromotions(b);return;}
+  if(b=q('#subject-add')){
+    showSubjectForm=true;subjectEditId=null;subjectDraft={name_en:'',name_ku:'',dept:String(Store.data.programs[0]?.id||''),stage:1,teacherIds:[],studentIds:[]};
+    render();return;
+  }
+  if(b=q('[data-subject-edit]')){subjectEditId=b.dataset.subjectEdit;showSubjectForm=true;subjectDraft=null;render();return;}
+  if(b=q('[data-subject-delete]')){
+    if(confirm(t('confirm_del')))await runManagerSave(async()=>{
+      await Store.del('subjects',b.dataset.subjectDelete);toast(t('deleted_ok'));render();
+    },b);
+    return;
+  }
+  if(b=q('#subject-cancel')){showSubjectForm=false;subjectEditId=null;subjectDraft=null;render();return;}
+  if(b=q('#subject-save')){await runManagerSave(saveSubject,b);return;}
   if(b=q('#sc-add')){showScheduleForm=true;scheduleEditId=null;render();return;}
   if(b=q('[data-instedit]')){instructorEditId=b.dataset.instedit;render();return;}
   if(b=q('[data-instdel]')){if(confirm(t('confirm_del'))){await Store.del('instructors',b.dataset.instdel);toast(t('deleted_ok'));render();}return;}
@@ -1140,6 +1244,10 @@ document.getElementById('tab-content').addEventListener('click',async e=>{
   if(b=q('#acct-save')){await changePw();return;}
 });
 document.getElementById('tab-content').addEventListener('change',VisExtended.handleAdminChange);
+document.getElementById('tab-content').addEventListener('change',event=>{
+  if(!showSubjectForm||!event.target.matches('#subject-dept, #subject-stage'))return;
+  captureSubjectDraft();render();
+});
 document.getElementById('tab-content').addEventListener('change',e=>{
   const checkbox=e.target.closest('[data-promote-student]');
   if(!checkbox)return;

@@ -16,11 +16,12 @@ Deno.serve(async (request) => {
     const collections = [
       "programs", "posts", "events", "gallery", "students", "messages", "certificates",
       "notifications", "admins", "accessRequests", "schedule", "assignments", "materials",
-      "submissions", "instructors", "resources", "examResults", "publicTimetable",
+      "submissions", "instructors", "resources", "examResults", "publicTimetable", "subjects",
     ];
     if (!backup || backup.format !== "VIS_APPLICATION_BACKUP" || backup.schemaVersion !== 1
       || !backup.data || typeof backup.data !== "object" || !backup.data.settings
-      || !collections.every((name) => Array.isArray(backup.data[name]))) {
+      || !collections.every((name) => (name === "subjects" && backup.data[name] === undefined)
+        || Array.isArray(backup.data[name]))) {
       return reply({ error: "The supplied VIS backup is invalid." }, 400);
     }
     if (!backup.data.admins.some((admin: Record<string, unknown>) =>

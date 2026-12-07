@@ -1,5 +1,5 @@
 var VisExtended = (() => {
-  const collections = ['programs','posts','events','gallery','students','messages','certificates','notifications','admins','accessRequests','schedule','assignments','materials','submissions','instructors','resources','examResults','publicTimetable'];
+  const collections = ['programs','posts','events','gallery','students','messages','certificates','notifications','admins','accessRequests','schedule','assignments','materials','submissions','instructors','resources','examResults','publicTimetable','subjects'];
   const labels = {
     exam_results:'Exam results',
     backup_restore:'Backup / restore',
@@ -76,14 +76,15 @@ var VisExtended = (() => {
     return payload && payload.format === 'VIS_APPLICATION_BACKUP' && payload.schemaVersion === 1
       && payload.data && typeof payload.data === 'object'
       && payload.data.settings && typeof payload.data.settings === 'object'
-      && collections.every(name => Array.isArray(payload.data[name])
-        && payload.data[name].every(item => item && typeof item.id === 'string' && item.id.length > 0 && !item.id.includes('/')));
+      && collections.every(name => (name==='subjects'&&!Object.prototype.hasOwnProperty.call(payload.data,name))
+        || (Array.isArray(payload.data[name])
+          && payload.data[name].every(item => item && typeof item.id === 'string' && item.id.length > 0 && !item.id.includes('/'))));
   }
 
   async function restoreBackup(file) {
     const payload = JSON.parse(await file.text());
     if (!validBackup(payload)) throw new Error(tr('invalid_backup'));
-    const imported = Object.fromEntries(collections.map(name => [name, payload.data[name]]));
+    const imported = Object.fromEntries(collections.map(name => [name, Array.isArray(payload.data[name])?payload.data[name]:[]]));
     imported.students=imported.students.map(({feeTotal,branchId,...student})=>student);
     imported.schedule=imported.schedule.map(({branchId,...entry})=>entry);
     imported.publicTimetable=imported.publicTimetable.map(({branchId,...entry})=>entry);
