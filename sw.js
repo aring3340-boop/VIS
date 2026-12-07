@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vis-shell-v29';
+const CACHE_NAME = 'vis-shell-v30';
 const APP_SHELL = [
   './',
   './index.html',
