@@ -4,6 +4,7 @@ const sess=requireAuth('admin');
 if(sess){
 let tab='dash';
 let stuQ='';
+let stuDept='',stuStage='';
 let showStuForm=false,stuEditId=null,stuAttId=null;
 const nowD=new Date();let attView={y:nowD.getFullYear(),m:nowD.getMonth()};
 let showPostForm=false,postEditId=null;
@@ -26,6 +27,16 @@ if(Object.prototype.hasOwnProperty.call(tabTitle,requestedTab)
   &&(requestedTab!=='staff'||isOwner(sess)))tab=requestedTab;
 const val=id=>document.getElementById(id).value.trim();
 const deptLabel=k=>(DEPTS[k]&&DEPTS[k][Vis.lang])||k;
+function studentMatchesProgram(studentDept,program){
+  const normalize=value=>String(value||'').trim().toLocaleLowerCase();
+  const storedDept=normalize(studentDept);
+  const programValues=[program.id,program.title_en,program.title_ku].map(normalize).filter(Boolean);
+  if(programValues.includes(storedDept))return true;
+  return Object.entries(DEPTS).some(([key,labels])=>{
+    const storedValues=[key,labels.en,labels.ku].map(normalize);
+    return storedValues.includes(storedDept)&&programValues.some(value=>storedValues.includes(value));
+  });
+}
 const studentList=()=>sess.role==='teacher'?Store.data.students.filter(s=>studentHasTeacher(s,sess.id)||(s.sharedWith||[]).includes(sess.id)):Store.data.students;
 const canManageStudent=s=>sess.role!=='teacher'||studentHasTeacher(s,sess.id);
 const canManagePublicContent=()=>['owner','admin','content_editor'].includes(sess.role);
@@ -323,7 +334,12 @@ function vStudents(){
   const d=Store.data;
   const q=stuQ.toLowerCase();
   const visible=studentList();
-  const list=visible.filter(s=>!q||((s.name_en||'')+' '+(s.name_ku||'')+' '+(s.username||'')+' '+(s.className||'')).toLowerCase().includes(q));
+  const departments=Store.data.programs.filter(program=>program.id&&(program.title_en||program.title_ku));
+  const selectedDepartment=departments.find(program=>String(program.id)===stuDept);
+  const stages=[...new Set([...Array.from({length:5},(_,index)=>index+1),...visible.map(student=>Number(student.stage)).filter(stage=>Number.isInteger(stage)&&stage>5)])].sort((a,b)=>a-b);
+  const list=visible.filter(s=>(!q||((s.name_en||'')+' '+(s.name_ku||'')+' '+(s.username||'')+' '+(s.className||'')).toLowerCase().includes(q))
+    &&(!stuDept||selectedDepartment&&studentMatchesProgram(s.dept,selectedDepartment))
+    &&(!stuStage||Number(s.stage)===Number(stuStage)));
   const stu=stuEditId?visible.find(x=>x.id===stuEditId):null;
   const teachers=Store.data.admins.filter(account=>account.role==='teacher');
   const assignedTeacherIds=stu
@@ -375,6 +391,16 @@ function vStudents(){
       <input id="stu-search" class="input" placeholder="${t('search_ph')}" value="${esc(stuQ)}">
       <button class="btn btn-navy" id="stu-add">＋ ${t('add_student')}</button>
     </div>
+    <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin:16px 0">
+      <div class="field"><label for="stu-dept">${t('dept')}</label><select id="stu-dept" class="input">
+        <option value="">${t('all_departments')}</option>
+        ${departments.map(program=>`<option value="${esc(String(program.id))}" ${stuDept===String(program.id)?'selected':''}>${esc(pick({en:program.title_en,ku:program.title_ku})||program.title_en||program.title_ku)}</option>`).join('')}
+      </select></div>
+      <div class="field"><label for="stu-stage">${t('stage')}</label><select id="stu-stage" class="input">
+        <option value="">${t('all_stages')}</option>
+        ${stages.map(stage=>`<option value="${stage}" ${Number(stuStage)===stage?'selected':''}>${t('stage')} ${stage}</option>`).join('')}
+      </select></div>
+    </div>
     ${stuTable(list,false)}
   </div>`;
 }
@@ -409,6 +435,12 @@ function wireStudents(){
   si.addEventListener('input',()=>{
     stuQ=si.value;const pos=si.selectionStart;render();
     const n=document.getElementById('stu-search');n.focus();n.setSelectionRange(pos,pos);
+  });
+  document.getElementById('stu-dept').addEventListener('change',event=>{
+    stuDept=event.target.value;render();
+  });
+  document.getElementById('stu-stage').addEventListener('change',event=>{
+    stuStage=event.target.value;render();
   });
 }
 async function saveStudent(){
