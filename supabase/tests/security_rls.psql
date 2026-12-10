@@ -1,0 +1,318 @@
+begin;
+
+insert into public.app_records (collection, id, data)
+values
+  ('admins', '00000000-0000-0000-0000-000000000001', '{"role":"owner"}'::jsonb),
+  ('admins', '00000000-0000-0000-0000-000000000002', '{"role":"admin"}'::jsonb),
+  ('admins', '00000000-0000-0000-0000-000000000003', '{"role":"admin"}'::jsonb),
+  ('admins', '00000000-0000-0000-0000-000000000007', '{"role":"teacher"}'::jsonb),
+  ('students', '00000000-0000-0000-0000-000000000005',
+    '{"teacherId":"00000000-0000-0000-0000-000000000007","teacherIds":["00000000-0000-0000-0000-000000000007"]}'::jsonb),
+  ('students', '00000000-0000-0000-0000-000000000006',
+    '{"teacherId":"00000000-0000-0000-0000-000000000008","teacherIds":["00000000-0000-0000-0000-000000000008"]}'::jsonb),
+  ('certificates', 'test-certificate-5',
+    '{"studentId":"00000000-0000-0000-0000-000000000005","code":"VIS-AAAAAA"}'::jsonb),
+  ('certificates', 'test-certificate-6',
+    '{"studentId":"00000000-0000-0000-0000-000000000006","code":"VIS-BBBBBB"}'::jsonb)
+on conflict (collection, id) do update set data = excluded.data;
+
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+select set_config('request.jwt.claim.role', 'anon', true);
+do $$
+begin
+  if exists (
+    select 1 from public.app_records
+    where collection in ('students', 'certificates')
+  ) then
+    raise exception 'Anonymous role read private student or certificate records';
+  end if;
+end;
+$$;
+reset role;
+
+set local role authenticated;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-000000000005","role":"authenticated"}',
+  true
+);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000005', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+do $$
+begin
+  if (
+    select count(*) from public.app_records
+    where collection = 'students'
+  ) <> 1 then
+    raise exception 'Student can read records beyond their own';
+  end if;
+  if not exists (
+    select 1 from public.app_records
+    where collection = 'certificates'
+      and id = 'test-certificate-5'
+  ) or exists (
+    select 1 from public.app_records
+    where collection = 'certificates'
+      and id = 'test-certificate-6'
+  ) then
+    raise exception 'Student certificate access is not scoped to the student';
+  end if;
+end;
+$$;
+reset role;
+
+set local role authenticated;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-000000000007","role":"authenticated"}',
+  true
+);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000007', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+do $$
+begin
+  if (
+    select count(*) from public.app_records
+    where collection = 'students'
+  ) <> 1 then
+    raise exception 'Teacher can read unassigned student records';
+  end if;
+  if not exists (
+    select 1 from public.app_records
+    where collection = 'certificates'
+      and id = 'test-certificate-5'
+  ) or exists (
+    select 1 from public.app_records
+    where collection = 'certificates'
+      and id = 'test-certificate-6'
+  ) then
+    raise exception 'Teacher certificate access is not scoped to assignments';
+  end if;
+end;
+$$;
+reset role;
+
+set local role authenticated;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}',
+  true
+);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+update public.app_records
+set data = jsonb_set(data, '{role}', '"owner"')
+where collection = 'admins'
+  and id = '00000000-0000-0000-0000-000000000002';
+reset role;
+
+do $$
+begin
+  if (
+    select data->>'role'
+    from public.app_records
+    where collection = 'admins'
+      and id = '00000000-0000-0000-0000-000000000002'
+  ) <> 'admin' then
+    raise exception 'Admin self-promotion was not blocked';
+  end if;
+end;
+$$;
+
+set local role authenticated;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-000000000003","role":"authenticated"}',
+  true
+);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+update public.app_records
+set data = jsonb_set(data, '{role}', '"owner"')
+where collection = 'admins'
+  and id = '00000000-0000-0000-0000-000000000002';
+reset role;
+
+do $$
+begin
+  if (
+    select data->>'role'
+    from public.app_records
+    where collection = 'admins'
+      and id = '00000000-0000-0000-0000-000000000002'
+  ) <> 'admin' then
+    raise exception 'Admin changed another account role';
+  end if;
+end;
+$$;
+
+set local role authenticated;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}',
+  true
+);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+update public.app_records
+set data = jsonb_set(data, '{role}', '"teacher"')
+where collection = 'admins'
+  and id = '00000000-0000-0000-0000-000000000002';
+reset role;
+
+do $$
+begin
+  if (
+    select data->>'role'
+    from public.app_records
+    where collection = 'admins'
+      and id = '00000000-0000-0000-0000-000000000002'
+  ) <> 'teacher' then
+    raise exception 'Owner could not update a staff role';
+  end if;
+end;
+$$;
+
+set local role authenticated;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}',
+  true
+);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+insert into public.app_records (collection, id, data)
+values ('admins', '00000000-0000-0000-0000-000000000008', '{"role":"admin"}'::jsonb);
+delete from public.app_records
+where collection = 'admins'
+  and id = '00000000-0000-0000-0000-000000000008';
+reset role;
+
+do $$
+begin
+  if exists (
+    select 1 from public.app_records
+    where collection = 'admins'
+      and id = '00000000-0000-0000-0000-000000000008'
+  ) then
+    raise exception 'Owner could not delete an administrator record';
+  end if;
+end;
+$$;
+
+set local role authenticated;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-000000000003","role":"authenticated"}',
+  true
+);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+delete from public.app_records
+where collection = 'admins'
+  and id in (
+    '00000000-0000-0000-0000-000000000001',
+    '00000000-0000-0000-0000-000000000002'
+  );
+reset role;
+
+do $$
+begin
+  if (
+    select count(*) from public.app_records
+    where collection = 'admins'
+      and id in (
+        '00000000-0000-0000-0000-000000000001',
+        '00000000-0000-0000-0000-000000000002'
+      )
+  ) <> 2 then
+    raise exception 'Admin deleted an owner or administrator record';
+  end if;
+end;
+$$;
+
+set local role authenticated;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-000000000003","role":"authenticated"}',
+  true
+);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+do $$
+begin
+  begin
+    insert into public.app_records (collection, id, data)
+    values ('admins', '00000000-0000-0000-0000-000000000004', '{"role":"owner"}'::jsonb);
+    raise exception 'Admin inserted an owner record';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+end;
+$$;
+reset role;
+
+do $$
+begin
+  if exists (
+    select 1 from public.app_records
+    where collection = 'admins'
+      and id = '00000000-0000-0000-0000-000000000004'
+  ) then
+    raise exception 'Unauthorized owner record exists';
+  end if;
+end;
+$$;
+
+set local role authenticated;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}',
+  true
+);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+do $$
+begin
+  begin
+    perform public.vis_reserve_certificate_lookup();
+    raise exception 'Authenticated role called the service-only rate-limit RPC';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+end;
+$$;
+reset role;
+
+set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+select set_config('request.jwt.claim.role', 'service_role', true);
+do $$
+declare
+  v_allowed boolean;
+  v_attempt integer;
+begin
+  for v_attempt in 1..600 loop
+    select public.vis_reserve_certificate_lookup() into v_allowed;
+    if not v_allowed then
+      raise exception 'Global rate limit rejected request % before the limit', v_attempt;
+    end if;
+  end loop;
+
+  select public.vis_reserve_certificate_lookup() into v_allowed;
+  if v_allowed then
+    raise exception 'Global rate limit allowed request 601';
+  end if;
+
+  select public.vis_reserve_certificate_lookup(repeat('a', 64)) into v_allowed;
+  if v_allowed then
+    raise exception 'Legacy client-key RPC bypassed the global rate limit';
+  end if;
+end;
+$$;
+reset role;
+
+rollback;

@@ -8,24 +8,32 @@
 
 The repository defines RLS for its application tables and uses role- and ownership-based policies for student records, submissions, exam results, administrative actions, and private storage. No service-role key is present in browser code; Edge Functions read it from server-side environment configuration.
 
-The review found that anonymous users could enumerate all certificate records. The repository now includes a migration that removes anonymous certificate reads while preserving student, assigned-teacher, and manager access; a server-side, rate-limited verifier that returns only public display fields; and cryptographically random codes for newly issued certificates. The password-reset Edge Function now accepts only exact production and local recovery redirects. These changes have **not** been applied or deployed. Existing six-character codes remain supported and retain their lower entropy until staff reissue them.
+The review found that anonymous users could enumerate all certificate records. The repository now includes an ordered migration sequence that removes anonymous certificate reads while preserving student, assigned-teacher, and manager access, and enforces a database-backed global limit of 600 valid-format verification attempts per minute without trusting client IP forwarding headers. Newly issued codes use cryptographic randomness. These migrations and the Edge Function have **not** been applied or deployed. Existing six-character codes remain supported and retain their lower entropy until staff reissue them.
 
-The repository review also found that the broad manager update policy lets an admin change their own `admins` record to the `owner` role. A restrictive owner-only update policy has been authored in a separate migration. The repository review did not have read access to the live Supabase project. Live schema exposure, deployed policies, Auth settings, Storage state, Realtime publication, SSL/network restrictions, Security Advisor results, and organization security settings are therefore **not verified**. No SQL was executed, no migration was applied, and no records were read or changed.
+The repository review also found that the broad manager update policy lets an admin change their own `admins` record to the `owner` role, and that admins could delete administrator records through a separate broad delete policy. New restrictive owner-only policies cover administrator inserts, updates, and deletes. The Supabase deployment workflow is now manual-only and applies reviewed migrations before deploying functions. The repository review did not have read access to the live Supabase project. Live schema exposure, deployed policies, Auth settings, Storage state, Realtime publication, SSL/network restrictions, Security Advisor results, and organization security settings are therefore **not verified**. No SQL was executed, no migration was applied, and no records were read or changed.
 
 ## Findings
 
 | # | Severity | File | Lines | Finding | Confidence |
 |---|----------|------|-------|---------|------------|
-| 1 | 🟠 HIGH | `supabase/migrations/20261120100000_multi_teacher_student_assignments.sql`; `supabase/migrations/20261210140000_guard_admin_role_updates.sql` | 112-135; 1-18 | The broad manager update policy allows admins to update `admins` records, including self-promotion to owner. A restrictive owner-only policy migration now blocks this, but is unapplied. | 9/10 |
+| 1 | 🟠 HIGH | `supabase/migrations/20261120100000_multi_teacher_student_assignments.sql`; `supabase/migrations/20261011000000_initial_schema.sql`; `supabase/migrations/20261210140000_guard_admin_role_updates.sql`; `supabase/migrations/20261210160000_restrict_admin_account_mutations.sql` | 112-135; 321-356; 1-15; 1-20 | Broad manager update/delete policies let admins change roles and delete owner records. Restrictive owner-only insert/update/delete policies are authored locally but remain unapplied. | 9/10 |
 | 2 | 🟡 MEDIUM | `supabase/migrations/20261011000000_initial_schema.sql`; `js/db.js`; `js/verify.js`; `js/admin.js`; `supabase/migrations/20261210130000_secure_certificate_verification.sql` | 262-268; 210; 6-15; 579-582; 3-37 | Anonymous clients could enumerate certificates and student identifiers/names. A replacement verifier and restrictive migration are authored in the repository; production remains exposed until deployed. | 9/10 |
-| 3 | 🟡 MEDIUM | `js/admin.js`; `supabase/functions/send-student-password-reset/index.ts` | 483, 1142-1143; 3-7, 22-23 | Password-reset redirects were caller-supplied. The Edge Function now enforces an exact allowlist; deployed Auth URL settings remain unverified. | 7/10 |
-| 4 | ⚪ LOW | `supabase/functions/verify-certificate/index.ts` | 10-12 | Rate limiting uses the rightmost `x-forwarded-for` value. Verify that the Supabase gateway overwrites/appends a trusted client address before relying on this control. | 9/10 |
+| 3 | 🟡 MEDIUM | `.github/workflows/deploy-supabase.yml` | 4-48 | Previously, pushes deployed Edge Functions while migrations were skipped unless manually opted in. The workflow is now manual-only, requires explicit migration approval, and applies migrations before functions; this local change is not deployed. | 10/10 |
+| 4 | ⚪ LOW | `supabase/migrations/20261210150000_global_certificate_rate_limit.sql`; `supabase/functions/verify-certificate/index.ts` | 1-79; 1-79 | A project-wide cap of 600 valid-format lookups per one-minute window avoids spoofable IP headers, but a burst can temporarily rate-limit all visitors. | 10/10 |
+| 5 | 🟡 MEDIUM | `js/admin.js`; `supabase/functions/send-student-password-reset/index.ts` | 483, 1142-1143; 3-7, 22-23 | Password-reset redirects were caller-supplied. The Edge Function now enforces an exact allowlist; deployed Auth URL settings remain unverified. | 7/10 |
 
 Finding 2 was configuration-dependent and not a confirmed open-redirect exploit. The source now constrains the redirect independently of the Supabase Auth URL allowlist.
 
 ## Proposed SQL changes — not applied
 
-The repository migration `supabase/migrations/20261210130000_secure_certificate_verification.sql` contains the proposed certificate SQL. A second, separate migration `supabase/migrations/20261210140000_guard_admin_role_updates.sql` adds the owner-only restriction for `admins` updates. Neither migration has been applied. The certificate migration removes anonymous reads of the complete `certificates` collection, retains public reads for other content, and adds authenticated reads only for a student's own certificate or certificates belonging to a teacher's assigned students. Managers retain access through the existing manager policy. It also creates a private rate-limit table and a service-role-only reservation RPC.
+Review and apply these migrations in timestamp order. None has been applied by this review:
+
+- `20261210130000_secure_certificate_verification.sql` removes anonymous certificate reads, retains public reads for unrelated public collections, and scopes authenticated certificate reads.
+- `20261210140000_guard_admin_role_updates.sql` restricts updates to `admins` rows to owners.
+- `20261210150000_global_certificate_rate_limit.sql` upgrades the initial per-client limiter to one database-enforced global bucket, capped at 600 attempts per one-minute window.
+- `20261210160000_restrict_admin_account_mutations.sql` restricts administrator inserts and deletes to owners, preventing future permissive policies from bypassing the boundary.
+
+The certificate migration creates the rate-limit table and a service-role-only RPC; the global-limit migration upgrades that RPC and retains a service-role-only compatibility wrapper for an already-deployed function version. The final limiter does not read or trust `x-forwarded-for`.
 
 The admin-role migration uses a restrictive policy so the existing permissive manager policy cannot authorize non-owner updates to `admins` records:
 
@@ -45,6 +53,24 @@ with check (
   collection <> 'admins'
   or public.vis_role() = 'owner'
 );
+
+commit;
+```
+
+The final administrator insert/delete protections are in the later migration:
+
+```sql
+begin;
+
+create policy "Only owners create admin accounts"
+on public.app_records as restrictive
+for insert to authenticated
+with check (collection <> 'admins' or public.vis_role() = 'owner');
+
+create policy "Only owners delete admin accounts"
+on public.app_records as restrictive
+for delete to authenticated
+using (collection <> 'admins' or public.vis_role() = 'owner');
 
 commit;
 ```
@@ -93,9 +119,9 @@ using (
 commit;
 ```
 
-This narrows anonymous reads and scopes authenticated certificate reads. Managers retain access through the existing manager policy. Do not apply either migration until deployment is coordinated with the Edge Function and frontend. Applying the certificate migration alone will temporarily disable public certificate verification; neither migration deletes records or weakens existing permissions.
+This narrows anonymous reads and scopes authenticated certificate reads. Managers retain access through the existing manager policy. Do not apply these migrations until the reviewed release is ready. Applying the certificate-read restriction before deploying the verifier temporarily disables public certificate verification. The migrations do not delete production records or broaden existing permissions.
 
-The client-side verifier has been replaced in source with `verify-certificate`, which looks up one exact code and returns only the student name, program, issue date, and submitted code. New codes use 128 bits from the browser cryptographic random generator. The function limits each forwarded client address to 20 attempts per minute, keyed with an HMAC derived from the server-side `VIS_CERTIFICATE_RATE_LIMIT_SECRET`; it fails closed if the secret or address header is unavailable. Before relying on that limit in production, verify the Supabase gateway appends a trusted client address to `x-forwarded-for`. The code and migration are **not deployed/applied**.
+The `verify-certificate` Edge Function looks up one exact code and returns only the student name, program, issue date, and submitted code. New codes use 128 bits from the browser cryptographic random generator. Every well-formed lookup consumes the global database counter; RPC errors fail closed with an error response before any certificate query. The code and migrations are **not deployed/applied**.
 
 ### Read-only live verification queries
 
@@ -180,14 +206,14 @@ order by p.schemaname, p.tablename;
 
 Following the [Supabase Production Security Checklist](https://supabase.com/docs/guides/security/production-checklist):
 
-1. **Database > Tables / Policies:** confirm every table in every PostgREST-exposed schema has RLS and intended policies. Run Security Advisor. Review both prepared migrations; apply them in a coordinated release, then verify a non-owner admin cannot change account roles and anonymous clients cannot read certificate rows. Confirm student/teacher/manager access still works.
+1. **Database > Tables / Policies:** confirm every table in every PostgREST-exposed schema has RLS and intended policies. Run Security Advisor. Review and apply the four prepared migrations in timestamp order as a coordinated release, then verify a non-owner admin cannot change account roles or insert/delete administrator records, and confirm anonymous clients cannot read certificate rows. Confirm owner, student, teacher, and manager access still works.
 2. **Database > Publications:** verify the actual `supabase_realtime` table list. Enable RLS on every sensitive replicated table; remove unneeded tables.
 3. **Database > Settings:** enable SSL enforcement and network restrictions appropriate to the deployment. Validate that restrictions do not block Supabase Auth, Edge Functions, or required app clients.
 4. **Authentication > Sign In / Providers:** enable email confirmations where appropriate; remove test phone numbers; set OTP/recovery expiry to 3600 seconds or less; enable MFA for higher-risk accounts; configure trusted custom SMTP.
 5. **Authentication > URL Configuration:** set the production Site URL and allow only the exact production and required local recovery redirects listed in `README.md`. Do not use broad wildcards.
 6. **Organization > Team / Security:** protect Supabase and GitHub administrator accounts with MFA/2FA, enable organization MFA enforcement when available, and maintain at least two organization owners.
-7. **Edge Functions > Secrets:** verify provider and service-role credentials exist only as server-side secrets. Configure `VIS_CERTIFICATE_RATE_LIMIT_SECRET` with at least 32 random characters; keep webhook and owner-bootstrap secrets high entropy and remove temporary bootstrap secrets after setup.
-8. **Operational review:** inspect Security Advisor and Auth/database rate limits. Verify the gateway's forwarded client IP behavior before relying on certificate lookup limits. Review signup, recovery, contact, and certificate-verification abuse controls before production use.
+7. **Edge Functions > Secrets:** verify provider and service-role credentials exist only as server-side secrets. Configure `RESEND_API_KEY`, `EMAIL_FROM`, and `VIS_NOTIFICATION_WEBHOOK_SECRET` as required by the deployed functions. Keep `VIS_OWNER_SETUP_SECRET` high-entropy and remove it after bootstrap. Supabase provides the URL and service-role key to Edge Functions; do not copy them into the frontend or workflow files.
+8. **Operational review:** inspect Security Advisor and Auth/database rate limits. The certificate verifier uses a 600-request global one-minute window; monitor legitimate traffic and abuse after deployment. Review signup, recovery, contact, and certificate-verification abuse controls before production use.
 
 ## Checklist result and limitations
 
@@ -195,7 +221,7 @@ Following the [Supabase Production Security Checklist](https://supabase.com/docs
 |---|---|---|
 | RLS on application tables | Policies present; restrictive certificate migration prepared but not applied | Cannot verify deployed schema/policies |
 | Student record isolation | Student/submission/exam-result ownership checks present | Cannot run live cross-account tests |
-| Administrator permissions | Role checks and proposed restrictive `admins` update policy present | Migration unapplied; cannot verify deployed roles |
+| Administrator permissions | Role checks and proposed restrictive `admins` insert/update/delete policies present | Migrations unapplied; cannot verify deployed roles |
 | Storage buckets | Public gallery and private bucket policies present | Cannot verify live buckets/policies |
 | RPC permissions | Explicit grants/revokes in migrations | Cannot verify live grants |
 | Public access and service-role key | Publishable key is public; no service-role value in reviewed source | Cannot inspect live project secrets |
@@ -205,9 +231,12 @@ Following the [Supabase Production Security Checklist](https://supabase.com/docs
 
 ## Validation performed
 
-- `node --check js/admin.js` and `node --check js/verify.js` passed.
+- `node --test supabase/tests/verify-certificate.test.mjs` passed (2 tests).
+- `node --check` passed for all 14 browser JavaScript files.
 - `git diff --check` passed.
+- `supabase/tests/security_rls.psql` covers anonymous/student/teacher isolation, admin self-promotion and account CRUD, owner account management, RPC grants, and rate-limit boundaries. It was not run because `psql` and a disposable local Supabase database are unavailable.
 - Deno, the Supabase CLI, and `psql` are not installed, so Edge Function type-checking and a migration dry run could not be performed.
+- No YAML validator is installed; the manual-only Supabase workflow was reviewed but not machine-validated.
 - No live Supabase project access was provided. No live rows, student data, or secret values were queried, and no SQL was executed or migration applied.
 
-The migration file was authored locally, but no deployed schema, function, secret, or dashboard setting was changed.
+The backend workflow requires `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` as GitHub Actions secrets and explicit manual dispatch with migrations enabled. No workflow was run. No deployed schema, function, secret, or dashboard setting was changed.
