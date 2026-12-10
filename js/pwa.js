@@ -1,6 +1,6 @@
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  navigator.serviceWorker.register('./sw.js').catch(error => {
-    console.error('Could not register the VIS offline shell:', error);
+  navigator.serviceWorker.register('./sw.js').catch(() => {
+    console.error('Could not register the VIS offline shell.');
   });
 }
 

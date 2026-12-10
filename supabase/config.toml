@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.notify-students]
 verify_jwt = false
+
+[functions.verify-certificate]
+verify_jwt = false

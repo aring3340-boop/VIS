@@ -15,7 +15,7 @@ Deno.serve(async (request) => {
     const prompt = String(body.prompt || "").trim();
     if (!prompt || prompt.length > 2000) return reply({ error: "Enter a question under 2,000 characters." }, 400);
     const { error: quotaError } = await service.rpc("vis_reserve_ai_call", { target_user: caller.id });
-    if (quotaError) return reply({ error: quotaError.message }, 429);
+    if (quotaError) return reply({ error: "The daily AI limit was reached or could not be checked." }, 429);
 
     let profile: Record<string, unknown> | null = null;
     if (role === "student") {
@@ -56,7 +56,8 @@ Deno.serve(async (request) => {
       .map((part: { text?: string }) => part.text || "").join("").trim();
     if (!answer) return reply({ error: "The AI service returned an empty answer." }, 503);
     return reply({ answer });
-  } catch (error) {
-    return reply({ error: error instanceof Error ? error.message : "AI request failed." }, 500);
+  } catch {
+    console.error("AI request failed.");
+    return reply({ error: "AI request failed. Please try again." }, 500);
   }
 });

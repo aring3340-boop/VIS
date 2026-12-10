@@ -27,9 +27,10 @@ Deno.serve(async (request) => {
     const { data, error } = await service.auth.admin.createUser({
       email, password, email_confirm: true,
     });
-    if (error) return reply({ error: error.message }, 400);
+    if (error) return reply({ error: "Could not create the account." }, 400);
     return reply({ uid: data.user.id });
-  } catch (error) {
-    return reply({ error: error instanceof Error ? error.message : "Account creation failed." }, 500);
+  } catch {
+    console.error("Account creation failed.");
+    return reply({ error: "Account creation failed. Please try again." }, 500);
   }
 });

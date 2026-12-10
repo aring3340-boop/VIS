@@ -66,7 +66,8 @@ Deno.serve(async (request) => {
       `${record.id}:${record.updated_at || record.data.updatedAt || event.type}`,
     )));
     return reply({ sent: students.length });
-  } catch (error) {
-    return reply({ error: error instanceof Error ? error.message : "Notification delivery failed." }, 500);
+  } catch {
+    console.error("Student notification delivery failed.");
+    return reply({ error: "Notification delivery failed. Please try again." }, 500);
   }
 });

@@ -1,5 +1,11 @@
 import { accountRole, preflight, reply, service, signedInUser } from "../_shared/http.ts";
 
+const allowedRecoveryRedirects = new Set([
+  "https://aring3340-boop.github.io/VIS/login.html?reset=1",
+  "http://localhost:8000/login.html?reset=1",
+  "http://127.0.0.1:8000/login.html?reset=1",
+]);
+
 Deno.serve(async (request) => {
   const options = preflight(request);
   if (options) return options;
@@ -13,6 +19,9 @@ Deno.serve(async (request) => {
     const body = await request.json();
     const studentId = String(body.studentId || "");
     const redirectTo = String(body.redirectTo || "");
+    if (!allowedRecoveryRedirects.has(redirectTo)) {
+      return reply({ error: "Password-reset redirect is not allowed." }, 400);
+    }
     const { data: student, error } = await service.from("app_records").select("data")
       .eq("collection", "students").eq("id", studentId).maybeSingle();
     if (error) throw error;
@@ -44,7 +53,8 @@ Deno.serve(async (request) => {
     });
     if (!response.ok) return reply({ error: `Email delivery failed with status ${response.status}.` }, 503);
     return reply({ sent: true });
-  } catch (error) {
-    return reply({ error: error instanceof Error ? error.message : "Password reset failed." }, 500);
+  } catch {
+    console.error("Student password reset failed.");
+    return reply({ error: "Password reset failed. Please try again." }, 500);
   }
 });

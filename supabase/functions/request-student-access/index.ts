@@ -45,7 +45,8 @@ Deno.serve(async (request) => {
     const { error } = await service.from("app_records").insert({ collection: "accessRequests", id, data: accessRequest });
     if (error) throw error;
     return reply({ id, request: accessRequest });
-  } catch (error) {
-    return reply({ error: error instanceof Error ? error.message : "Access request failed." }, 500);
+  } catch {
+    console.error("Student access request failed.");
+    return reply({ error: "Access request failed. Please try again." }, 500);
   }
 });

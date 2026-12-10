@@ -12,7 +12,7 @@ const DEPTS={
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('failed '+src));document.head.appendChild(s);});}
 async function loadSupabaseSDK(){
   if(window.supabase)return;
-  await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+  await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0');
 }
 
 function supabaseFetchWithTimeout(input,init={}){

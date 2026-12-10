@@ -31,7 +31,8 @@ Deno.serve(async (request) => {
     const { error } = await service.rpc("vis_restore_backup", { backup_data: backup });
     if (error) throw error;
     return reply({ restored: true });
-  } catch (error) {
-    return reply({ error: error instanceof Error ? error.message : "Backup restore failed." }, 500);
+  } catch {
+    console.error("Backup restore failed.");
+    return reply({ error: "Backup restore failed. Please try again." }, 500);
   }
 });

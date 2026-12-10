@@ -20,7 +20,7 @@ document.getElementById('form-student').addEventListener('submit',async e=>{
   const p=document.getElementById('stu-pass').value;
   let stu;
   try{stu=await Auth.loginStudent(u,p);}
-  catch(error){showErr(error.message||t('err_creds'));return;}
+  catch{showErr(t('login_error'));return;}
   if(!stu){showErr(t('err_creds'));return;}
   setSession({type:'student',id:stu.id});
   location.href='student.html';
@@ -32,7 +32,7 @@ document.getElementById('form-staff').addEventListener('submit',async e=>{
   const p=document.getElementById('staff-pass').value;
   let a;
   try{a=await Auth.loginStaff(em,p);}
-  catch(error){showErr(error.message||t('err_creds'));return;}
+  catch{showErr(t('login_error'));return;}
   if(!a){showErr(t('err_creds'));return;}
   setSession({type:'admin',id:a.id,role:a.role});
   location.href=a.role==='teacher'?'teacher.html':'admin.html';
@@ -43,10 +43,14 @@ document.getElementById('owner-setup-form').addEventListener('submit',async e=>{
   const name=document.getElementById('o-name').value.trim();
   const email=document.getElementById('o-email').value.trim().toLowerCase();
   const pass=document.getElementById('o-pass').value;
-  if(!name||!email||pass.length<8){showErr(t('err_fill'));return;}
-  try{await Store.functions.httpsCallable('setup-owner')({name,email,password:pass});}
-  catch(err){showErr(err.message||t('owner_exists'));return;}
-  const a=await Auth.loginStaff(email,pass);
+  const setupSecret=document.getElementById('o-setup-secret').value;
+  if(!name||!email||pass.length<8||pass.length>128||setupSecret.length<32||setupSecret.length>256){showErr(t('err_fill'));return;}
+  try{await Store.functions.httpsCallable('setup-owner')({name,email,password:pass,setupSecret});}
+  catch{document.getElementById('o-setup-secret').value='';showErr(t('owner_exists'));return;}
+  document.getElementById('o-setup-secret').value='';
+  let a;
+  try{a=await Auth.loginStaff(email,pass);}
+  catch{showErr(t('login_error'));return;}
   if(a){setSession({type:'admin',id:a.id,role:a.role});location.href='admin.html';}
 });
 
@@ -66,7 +70,7 @@ boot(()=>{
 document.getElementById('recover-form').addEventListener('submit',async event=>{
   event.preventDefault();
   const {error}=await Store.auth.updateUser({password:document.getElementById('recover-password').value});
-  if(error){showErr(error.message);return;}
+  if(error){showErr(t('err_generic'));return;}
   await Store.auth.signOut();
   history.replaceState(null,'','login.html#staff');
   document.getElementById('recover-form').style.display='none';

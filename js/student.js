@@ -118,7 +118,7 @@ document.getElementById('student-exam-results-content').addEventListener('click'
   if(!result)return;
   button.disabled=true;
   try{await Store.downloadExamResultFile(result);}
-  catch(error){console.error('Could not download exam result:',error);toast(t('exam_pdf_error'),false);}
+  catch{console.error('Could not download exam result.');toast(t('exam_pdf_error'),false);}
   finally{button.disabled=false;}
 });
 document.getElementById('student-resources-list').addEventListener('click',async event=>{
@@ -127,7 +127,7 @@ document.getElementById('student-resources-list').addEventListener('click',async
   if(!resource)return;
   button.disabled=true;
   try{await Store.downloadResourceFile(resource);}
-  catch(error){console.error('Could not download private student resource:',error);toast(t('resource_download_error'),false);}
+  catch{console.error('Could not download private student resource.');toast(t('resource_download_error'),false);}
   finally{button.disabled=false;}
 });
 document.getElementById('assignments-list').addEventListener('submit',async e=>{
@@ -145,7 +145,7 @@ document.getElementById('assignments-list').addEventListener('submit',async e=>{
     await Store.setDoc('submissions',submission);
     if(previous?.filePath&&upload.filePath&&previous.filePath!==upload.filePath)await Store.deleteSubmissionFile(previous.filePath);
     toast(t('submitted_ok'));render();
-  }catch(err){toast(err.message||t('file_read_error'),false);button.disabled=false;}
+  }catch{toast(t('file_read_error'),false);button.disabled=false;}
 });
 document.getElementById('assignments-list').addEventListener('click',async e=>{
   const button=e.target.closest('[data-student-subdownload]');if(!button)return;

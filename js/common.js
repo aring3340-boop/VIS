@@ -88,8 +88,10 @@ en:{
  welcome_to_vis:'Welcome to VIS',welcome_subtitle:'Learn with purpose. Build your future.',welcome_continue:'Enter the website',
  tab_student:'Student',tab_staff:'Staff',
  username:'Username',staff_login:'Teacher username or owner email',password:'Password',show_password:'Show',hide_password:'Hide',sign_in:'Sign In',back_home:'← Back to website',
- err_creds:'Invalid credentials. Please try again.',err_fill:'Please fill in all required fields.',
- owner_setup:'First-time setup: create the owner account',owner_setup_sub:'This Supabase project has no administrator yet. Create the owner account below — you will sign in with it afterwards.',
+ err_creds:'Invalid credentials. Please try again.',login_error:'Sign-in could not be completed. Check your connection and try again.',
+ err_generic:'Something went wrong. Please try again.',err_fill:'Please fill in all required fields.',
+ owner_setup:'First-time setup: create the owner account',owner_setup_sub:'Configure a 32-character or longer VIS_OWNER_SETUP_SECRET in Supabase Edge Function secrets, enter it below, and remove it after setup.',
+ owner_setup_secret:'Owner setup secret',
  create:'Create Account',
  dash:'Dashboard',students:'Students',posts:'Posts',programs_m:'Programs',content:'Site Content',socials:'Social Links',
  admin_menu:'Open navigation menu',admin_close:'Close navigation menu',
@@ -153,7 +155,7 @@ en:{
  cert_issued:'Certificate issued.',gen_cert:'Issue Certificate',code:'Code',issued:'Issued',copy:'Copy',copied:'Copied!',
  download_cert:'Download Certificate (PDF)',download_transcript:'Download Transcript (PDF)',
  verify_title:'Certificate Verification',verify_sub:'Enter the certificate code (e.g. VIS-ABC123) to verify its authenticity.',
- verify_btn:'Verify',verify_found:'This certificate is authentic.',verify_invalid:'No certificate found with this code.',verify_unavailable:'Certificate verification is unavailable while the live content service is offline.',
+ verify_btn:'Verify',verify_found:'This certificate is authentic.',verify_invalid:'No certificate found with this code.',verify_unavailable:'Certificate verification is unavailable while the live content service is offline.',verify_rate_limited:'Too many attempts. Please wait a minute and try again.',
  holder:'Holder',program:'Program',issued_on:'Issued on',
  upload_img:'Upload Photo',drop_hint:'Choose or replace a photo (maximum 900 KB).',
  gallery_file_large:'Photos must be 900 KB or smaller.',gallery_image_only:'Choose an image file.',
@@ -273,8 +275,10 @@ ku:{
  welcome_to_vis:'بەخێربێیت بۆ VIS',welcome_subtitle:'بە ئامانج فێربە، داهاتووت دروست بکە.',welcome_continue:'چوونەژوورەوە بۆ ماڵپەڕ',
  tab_student:'قوتابی',tab_staff:'ستاف',
  username:'ناوی بەکارهێنەر',staff_login:'ناوی مامۆستا یان ئیمەیڵی خاوەن',password:'وشەی نهێنی',show_password:'پیشاندان',hide_password:'شاردنەوە',sign_in:'چوونەژوورەوە',back_home:'← گەڕانەوە بۆ ماڵپەڕ',
- err_creds:'زانیارییەکان هەڵەن. تکایە دووبارە هەوڵ بدە.',err_fill:'تکایە هەموو خانە پێویستەکان پڕ بکە.',
- owner_setup:'ڕێکخستنی یەکەمجار: دروستکردنی هەژماری خاوەن',owner_setup_sub:'ئەم پڕۆژەیە Supabase هێشتا هیچ بەرێوەبەرێکی نییە. هەژماری خاوەنەکەی لە خوارەوە دروست بکە — دواتر بە هەمان زانیارییەکان دەچیتە ژوورەوە.',
+ err_creds:'زانیارییەکان هەڵەن. تکایە دووبارە هەوڵ بدە.',login_error:'چوونەژوورەوە تەواو نەبوو. پەیوەندی ئینتەرنێتەکەت بپشکنە و دووبارە هەوڵ بدە.',
+ err_generic:'هەڵەیەک ڕوویدا. تکایە دووبارە هەوڵ بدە.',err_fill:'تکایە هەموو خانە پێویستەکان پڕ بکە.',
+ owner_setup:'ڕێکخستنی یەکەمجار: دروستکردنی هەژماری خاوەن',owner_setup_sub:'لە Supabase Edge Function secretsدا VIS_OWNER_SETUP_SECRETێکی لانیکەم ٣٢ پیت دابنێ، لێرە بینووسە و دوای ڕێکخستنەکە لایببە.',
+ owner_setup_secret:'کلیلی نهێنی ڕێکخستنی خاوەن',
  create:'دروستکردنی هەژماری',
  dash:'داشبۆرد',students:'قوتابیان',posts:'پۆستەکان',programs_m:'بەرنامەکان',content:'ناوەڕۆکی ماڵپەڕ',socials:'سۆشیال میدیا',
  admin_menu:'کردنەوەی پێڕستی گەشت',admin_close:'داخستنی پێڕستی گەشت',
@@ -338,7 +342,7 @@ ku:{
  cert_issued:'بڕوانامە درا.',gen_cert:'دەرکردنی بڕوانامە',code:'کۆد',issued:'بەرواری دەرکردن',copy:'کۆپی',copied:'کۆپی کرا!',
  download_cert:'داگرتنی بڕوانامە (PDF)',download_transcript:'داگرتنی کارتی نمرەکان (PDF)',
  verify_title:'پشتڕاستکردنەوەی بڕوانامە',verify_sub:'کۆدی بڕوانامەکە دابنێ (بۆ نموونە VIS-ABC123) بۆ پشتڕاستکردنەوەی ڕاستی.',
- verify_btn:'پشتڕاستکردنەوە',verify_found:'ئەم بڕوانامەیە ڕاستە و دەسەلمێنرێت.',verify_invalid:'هیچ بڕوانامەیەک نەدۆزرایەوە بەم کۆدە.',verify_unavailable:'پشتڕاستکردنەوەی بڕوانامە کاتێک خزمەتگوزاری ناوەڕۆکی ڕاستەوخۆ بڕاوە بەردەست نییە.',
+ verify_btn:'پشتڕاستکردنەوە',verify_found:'ئەم بڕوانامەیە ڕاستە و دەسەلمێنرێت.',verify_invalid:'هیچ بڕوانامەیەک نەدۆزرایەوە بەم کۆدە.',verify_unavailable:'پشتڕاستکردنەوەی بڕوانامە کاتێک خزمەتگوزاری ناوەڕۆکی ڕاستەوخۆ بڕاوە بەردەست نییە.',verify_rate_limited:'ژمارەی هەوڵەکان زۆرە. تکایە یەک خولەک چاوەڕێ بکە و دووبارە هەوڵ بدەوە.',
  holder:'خاوەن',program:'بەرنامە',issued_on:'بەرواری دەرکردن',
  upload_img:'بارکردنی وێنە',caption_en:'سەردێڕ (ئینگلیزی)',caption_ku:'سەردێڕ (کوردی)',
  drop_hint:'بۆ هەڵبژاردن یان گۆڕینی وێنە کرتە بکە (زۆرترین ٩٠٠ کیلوبایت).',
@@ -412,12 +416,12 @@ async function boot(render){
   try{
     await Store.init();
     applyTheme();window.renderPage=render;applyI18n();
-  }catch(error){
-    console.error('VIS initialization failed:',error);
+  }catch{
+    console.error('VIS initialization failed.');
     const alert=document.createElement('div');
     alert.className='panel';
     alert.setAttribute('role','alert');
-    alert.textContent=`Could not load the institute service. ${error.message||'Check your connection and try again.'}`;
+    alert.textContent='Could not load the institute service. Check your connection and try again.';
     document.body.prepend(alert);
   }
 }
@@ -598,7 +602,11 @@ function recalcAttendance(stu){
 
 /* ===== CSV export ===== */
 function downloadCSV(filename,rows){
-  const csv=rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const csv=rows.map(r=>r.map(c=>{
+    const value=String(c??'');
+    const safe=/^[\s\u0000-\u001f]*[=+\-@]/.test(value)?`'${value}`:value;
+    return `"${safe.replace(/"/g,'""')}"`;
+  }).join(',')).join('\n');
   const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8;'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;
   document.body.appendChild(a);a.click();a.remove();

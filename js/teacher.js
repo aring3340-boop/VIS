@@ -110,7 +110,7 @@ if(sess){
       if(!resource)return;
       button.disabled=true;
       try{await Store.downloadResourceFile(resource);}
-      catch(error){console.error('Could not download teacher resource:',error);toast(t('resource_download_error'),false);}
+      catch{console.error('Could not download teacher resource.');toast(t('resource_download_error'),false);}
       finally{button.disabled=false;}
     });
     document.getElementById('attendance-stage').addEventListener('change',renderAttendanceRoster);
@@ -157,8 +157,8 @@ if(sess){
         }
         toast(t('attendance_saved'));
         location.assign('admin.html?tab=attendance');
-      }catch(error){
-        console.error('Could not save teacher attendance:',error);
+      }catch{
+        console.error('Could not save teacher attendance.');
         toast(t('attendance_save_error'),false);
         submitButton.disabled=false;
       }

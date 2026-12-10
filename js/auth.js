@@ -33,7 +33,7 @@ const Auth={
   },
   async createAuthAccount(email,password,accountType='student'){
     const {data,error}=await Store.supabase.functions.invoke('create-account',{body:{email,password,accountType}});
-    if(error)return {ok:false,error:error.message};
+    if(error)return {ok:false,error:'Could not create the account. Please try again.'};
     return {ok:true,uid:data.uid};
   },
   async changePassword(email,current,newPw){

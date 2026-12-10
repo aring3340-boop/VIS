@@ -82,7 +82,12 @@ var VisExtended = (() => {
   }
 
   async function restoreBackup(file) {
-    const payload = JSON.parse(await file.text());
+    let payload;
+    try {
+      payload = JSON.parse(await file.text());
+    } catch {
+      throw new Error(tr('invalid_backup'));
+    }
     if (!validBackup(payload)) throw new Error(tr('invalid_backup'));
     const imported = Object.fromEntries(collections.map(name => [name, Array.isArray(payload.data[name])?payload.data[name]:[]]));
     imported.students=imported.students.map(({feeTotal,branchId,...student})=>student);
@@ -115,8 +120,8 @@ var VisExtended = (() => {
         await Store.setDoc('examResults',{id,studentId,term,fileName:upload.fileName,filePath:upload.filePath,fileData:upload.fileData,fileSize:upload.fileSize,uploadedAt:new Date().toISOString()});
         toast(tr('exam_pdf_saved'));render();
       }catch(error){
-        if(upload?.filePath)try{await Store.deleteExamResultFile(upload.filePath);}catch(cleanupError){console.error('Could not remove incomplete exam-result upload:',cleanupError);}
-        console.error('Could not upload exam result:',error);toast(error.message||tr('exam_pdf_error'),false);
+        if(upload?.filePath)try{await Store.deleteExamResultFile(upload.filePath);}catch{console.error('Could not remove incomplete exam-result upload.');}
+        console.error('Could not upload exam result.');toast(tr('exam_pdf_error'),false);
       }
       return true;
     }
@@ -127,7 +132,7 @@ var VisExtended = (() => {
           await Store.deleteExamResultFile(result.filePath);
           await Store.del('examResults',result.id);
           render();
-        }catch(error){console.error('Could not delete exam result:',error);toast(error.message||tr('exam_pdf_error'),false);}
+        }catch{console.error('Could not delete exam result.');toast(tr('exam_pdf_error'),false);}
       }
       return true;
     }
@@ -144,8 +149,8 @@ var VisExtended = (() => {
       await restoreBackup(file);
       toast(tr('backup_restored'));
     } catch(error) {
-      console.error('Could not restore VIS backup:',error);
-      toast(error.message || tr('invalid_backup'),false);
+      console.error('Could not restore VIS backup.');
+      toast(error instanceof Error && error.message === tr('invalid_backup') ? tr('invalid_backup') : t('err_generic'),false);
     } finally {
       event.target.value='';
     }

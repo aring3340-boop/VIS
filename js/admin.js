@@ -133,15 +133,15 @@ async function saveResource(){
       addedBy:existing?.addedBy||sess.id,updatedAt:new Date().toISOString(),createdAt:existing?.createdAt||new Date().toISOString()};
     await Store.setDoc('resources',record);
   }catch(error){
-    if(uploaded?.filePath)try{await Store.deleteResourceFile(uploaded.filePath);}catch(cleanupError){console.error('Could not remove an incomplete handbook upload:',cleanupError);}
+    if(uploaded?.filePath)try{await Store.deleteResourceFile(uploaded.filePath);}catch{console.error('Could not remove an incomplete handbook upload.');}
     if(error?.message===t('resource_pdf_only')||error?.message===t('resource_file_large'))toast(error.message,false);
-    else{console.error('Could not save private student resource:',error);toast(t('admin_save_error'),false);}
+    else{console.error('Could not save private student resource.');toast(t('admin_save_error'),false);}
     return;
   }
   resourceEditId=null;toast(t('resource_saved'));render();
   if(uploaded&&existing?.filePath&&existing.filePath!==uploaded.filePath){
     try{await Store.deleteResourceFile(existing.filePath);}
-    catch(error){console.error('Saved the new handbook, but could not remove its previous file:',error);toast(t('resource_cleanup_error'),false);}
+    catch{console.error('Saved the new handbook, but could not remove its previous file.');toast(t('resource_cleanup_error'),false);}
   }
 }
 function vInstructors(){
@@ -184,7 +184,7 @@ async function runManagerSave(action,button=null){
   const label=button?.textContent;
   if(button){button.disabled=true;button.textContent=t('saving');button.setAttribute('aria-busy','true');}
   try{await action();}
-  catch(error){console.error('Could not save manager changes:',error);toast(t('admin_save_error'),false);}
+  catch{console.error('Could not save manager changes.');toast(t('admin_save_error'),false);}
   finally{
     if(button?.isConnected){button.disabled=false;button.textContent=label;button.removeAttribute('aria-busy');}
   }
@@ -483,8 +483,8 @@ async function saveStudent(){
           redirectTo:`${location.origin}${location.pathname.replace(/[^/]*$/, '')}login.html?reset=1`
         }});
         if(error)throw error;
-      }catch(error){
-        console.error('Student details were saved, but the password-reset email could not be sent:',error);
+      }catch{
+        console.error('Student details were saved, but the password-reset email could not be sent.');
         showStuForm=false;stuEditId=null;toast(t('reset_email_error'),false);render();return;
       }
     }
@@ -539,7 +539,7 @@ async function approveStagePromotions(button){
   const failures=results.filter(result=>result.error);
   results.filter(result=>!result.error).forEach(result=>promotionSelections.delete(result.student.id));
   if(failures.length){
-    failures.forEach(result=>console.error(`Could not advance student ${result.student.id}:`,result.error));
+    console.error(`Could not advance ${failures.length} student record(s).`);
     toast(t('admin_save_error'),false);
   }else toast(t('stage_promotions_approved'));
   render();
@@ -578,7 +578,7 @@ async function decideStudentAccess(requestId,approved){
 }
 async function issueCert(sid){
   const stu=Store.data.students.find(x=>x.id===sid);if(!stu)return;
-  const code='VIS-'+Math.random().toString(36).slice(2,8).toUpperCase();
+  const code='VIS-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('').toUpperCase();
   await Store.setDoc('certificates',{id:uid('c'),code,studentId:stu.id,studentName_en:stu.name_en,program:stu.dept,date:new Date().toISOString().slice(0,10)});
   toast(t('cert_issued')+' · '+code);
 }
@@ -767,7 +767,7 @@ function wireGallery(){
       if(typeof r.result!=='string'){toast(t('gallery_read_error'),false);return;}
       galTmp=r.result;document.getElementById('gal-preview').innerHTML=`<img src="${galTmp}" alt="" style="max-width:260px;border-radius:12px">`;
     };
-    r.onerror=()=>{console.error('Could not read selected gallery photo:',r.error);toast(t('gallery_read_error'),false);};
+    r.onerror=()=>{console.error('Could not read selected gallery photo.');toast(t('gallery_read_error'),false);};
     r.readAsDataURL(f);
   });
 }
@@ -1040,7 +1040,7 @@ async function changePw(){
   try{
     await Auth.changePassword(a.email,cur,np);
     toast(t('pw_changed'));render();
-  }catch(error){toast(error.message||t('wrong_current'),false);}
+  }catch{toast(t('wrong_current'),false);}
 }
 
 /* ---------- CSV exports ---------- */
@@ -1095,7 +1095,7 @@ document.getElementById('tab-content').addEventListener('click',async e=>{
   if(b=q('[data-resource-download]')){
     const resource=Store.data.resources.find(item=>item.id===b.dataset.resourceDownload);
     if(resource)try{await Store.downloadResourceFile(resource);}
-    catch(error){console.error('Could not download private handbook:',error);toast(t('resource_download_error'),false);}
+    catch{console.error('Could not download private handbook.');toast(t('resource_download_error'),false);}
     return;
   }
   if(b=q('[data-resource-edit]')){resourceEditId=b.dataset.resourceEdit;render();return;}
@@ -1143,7 +1143,7 @@ document.getElementById('tab-content').addEventListener('click',async e=>{
       const {error}=await Store.supabase.functions.invoke('send-student-password-reset',{body:{studentId:stu.id,redirectTo}});
       if(error)throw error;
       toast(t('reset_hint'));
-    }catch(error){toast(error.message||t('err_generic'),false);}
+    }catch{toast(t('err_generic'),false);}
     return;
   }
   if(b=q('[data-satt]')){stuAttId=b.dataset.satt;showStuForm=false;const d2=new Date();attView={y:d2.getFullYear(),m:d2.getMonth()};render();return;}

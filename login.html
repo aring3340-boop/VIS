@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data: blob: https://*.supabase.co; font-src 'self' data: https://fonts.gstatic.com; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob:">
 <title>Login · VIS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -51,9 +52,10 @@
         <h3 class="auth-title" style="font-size:1.15rem" data-i18n="owner_setup"></h3>
         <p class="muted" style="font-size:.88rem;margin:8px 0 16px" data-i18n="owner_setup_sub"></p>
         <form id="owner-setup-form">
-          <div class="field"><label data-i18n="admin_name"></label><input id="o-name" class="input" required></div>
-          <div class="field"><label data-i18n="email"></label><input id="o-email" type="email" class="input" required></div>
-          <div class="field"><label data-i18n="password"></label><div class="password-input-wrap"><input id="o-pass" type="password" class="input" minlength="8" required><button class="password-toggle" type="button" data-password-target="o-pass" data-i18n="show_password" aria-label="Show password"></button></div></div>
+          <div class="field"><label data-i18n="owner_setup_secret"></label><input id="o-setup-secret" type="password" class="input" autocomplete="off" minlength="32" maxlength="256" required></div>
+          <div class="field"><label data-i18n="admin_name"></label><input id="o-name" class="input" maxlength="100" required></div>
+          <div class="field"><label data-i18n="email"></label><input id="o-email" type="email" class="input" maxlength="254" required></div>
+          <div class="field"><label data-i18n="password"></label><div class="password-input-wrap"><input id="o-pass" type="password" class="input" minlength="8" maxlength="128" required><button class="password-toggle" type="button" data-password-target="o-pass" data-i18n="show_password" aria-label="Show password"></button></div></div>
           <button class="btn btn-gold btn-block" data-i18n="create"></button>
         </form>
         <hr class="divider">

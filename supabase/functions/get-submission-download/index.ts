@@ -27,7 +27,8 @@ Deno.serve(async (request) => {
       });
     if (signedError) throw signedError;
     return reply({ url: signed.signedUrl });
-  } catch (error) {
-    return reply({ error: error instanceof Error ? error.message : "Could not create a download link." }, 500);
+  } catch {
+    console.error("Could not create a submission download link.");
+    return reply({ error: "Could not create a download link. Please try again." }, 500);
   }
 });
